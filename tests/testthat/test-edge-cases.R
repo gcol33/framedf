@@ -114,6 +114,11 @@ test_that("adjustment columns are validated", {
 test_that("relationships() rejects an unknown min_strength", {
   fd <- triage(data.frame(x = 1:30, y = stats::rnorm(30)))
   expect_error(relationships(fd, min_strength = "huge"), "min_strength")
+  out <- NULL
+  utils::capture.output(
+    out <- suppressMessages(relationships(fd, min_strength = "structural"))
+  )
+  expect_type(out, "list")
 })
 
 test_that("anomalies() returns an empty list when nothing is flagged", {
