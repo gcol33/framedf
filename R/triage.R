@@ -47,7 +47,6 @@ triage <- function(data, adjustment = NULL, ...) {
   if (!is.data.frame(data)) stop("`data` must be a data frame")
 
   settings   <- framedf_settings(adjustment = adjustment, ...)
-  primitives <- .build_primitives()
   .check_adjustment(data, settings$adjustment)
   data       <- .normalise_columns(data)
 
@@ -57,7 +56,7 @@ triage <- function(data, adjustment = NULL, ...) {
   fps        <- .fingerprint_columns(data)
   roles      <- .infer_roles(data, settings)
   structure_ <- .summarise_structure(data, roles, fps)
-  rel        <- .screen_relationships(data, roles, fps, settings, primitives)
+  rel        <- .screen_relationships(data, roles, fps, settings)
   anomalies  <- .detect_anomalies(data, roles, fps, settings)
   missing_   <- .detect_missingness(data, roles, fps, settings)
   inflation_ <- .detect_inflation(data, roles, fps, settings)
@@ -202,24 +201,4 @@ framedf_settings <- function(adjustment = NULL, ...) {
     assign(".Random.seed", state, envir = globalenv())
   }
   invisible(NULL)
-}
-
-# Choose C++ primitives when the shared library is loaded; fall back to R.
-.build_primitives <- function() {
-  use_cpp <- isTRUE(.framedf_env$use_cpp)
-  if (use_cpp) {
-    list(
-      lm_simple     = lm_simple_cpp,
-      lm_multiple   = .lm_multiple_r,    # C++ pending
-      residualize   = residualize_cpp,
-      group_summary = group_summary_cpp
-    )
-  } else {
-    list(
-      lm_simple     = .lm_simple_r,
-      lm_multiple   = .lm_multiple_r,
-      residualize   = .residualize_r,
-      group_summary = .group_summary_r
-    )
-  }
 }

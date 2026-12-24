@@ -3,7 +3,7 @@
 # structural. Findings carry both numeric evidence and qualitative tags
 # that drive the human-readable output.
 
-.screen_relationships <- function(df, roles, fps, settings, primitives) {
+.screen_relationships <- function(df, roles, fps, settings) {
   df <- .nonfinite_as_missing(df)
   meas_cols <- names(roles)[roles %in% c("measurement", "compositional")]
   cat_cols  <- names(roles)[roles %in% c("categorical", "flag")]
@@ -15,18 +15,18 @@
 
   ignored_cols <- names(roles)[roles %in% .ignored_roles]
 
-  num_res    <- .numeric_pairs(df, meas_cols, adj_cols, settings, primitives)
+  num_res    <- .numeric_pairs(df, meas_cols, adj_cols, settings)
   cat_res    <- .cat_num_pairs(df, c(cat_cols, group_cols), meas_cols,
-                               settings, primitives, fps)
+                               settings, fps)
   drift_res  <- .drift_pairs(df, temporal_cols, spatial_cols,
-                             settings, primitives)
-  comp_res   <- .compositional_pairs(df, roles, settings, primitives)
+                             settings)
+  comp_res   <- .compositional_pairs(df, roles, settings)
   conf_res   <- .confounder_pairs(df, meas_cols, c(cat_cols, group_cols),
-                                  settings, primitives)
+                                  settings)
   nonlin_res <- .nonlinear_pairs(df, meas_cols, adj_cols,
-                                 settings, primitives)
+                                 settings)
   catcat_res <- .cat_cat_pairs(df, c(cat_cols, group_cols),
-                               settings, primitives, fps)
+                               settings, fps)
 
   findings <- c(num_res$findings, cat_res$findings,
                 drift_res$findings, comp_res$findings,
@@ -69,7 +69,7 @@
 # Numeric × numeric (the bulk of the work)
 # ---------------------------------------------------------------------------
 
-.numeric_pairs <- function(df, cols, adj_cols, settings, primitives) {
+.numeric_pairs <- function(df, cols, adj_cols, settings) {
   findings <- list(); ignored <- list()
   if (length(cols) < 2L) return(list(findings = findings, ignored = ignored))
 
@@ -83,7 +83,7 @@
   for (pair in pairs) {
     x_nm <- pair[[1]]; y_nm <- pair[[2]]
     res <- .screen_one_numeric_pair(df, x_nm, y_nm, adj_cols,
-                                    settings, primitives, use_subsample)
+                                    settings, use_subsample)
     if (!is.null(res$ignored)) {
       ignored[[length(ignored) + 1L]] <- res$ignored
     } else if (!is.null(res$finding)) {
@@ -95,7 +95,7 @@
 }
 
 .screen_one_numeric_pair <- function(df, x_nm, y_nm, adj_cols,
-                                     settings, primitives, use_subsample) {
+                                     settings, use_subsample) {
   x <- df[[x_nm]]; y <- df[[y_nm]]
   has_adj <- length(adj_cols) > 0L
 
@@ -117,9 +117,9 @@
   # do we promote to a larger sample.
   if (use_subsample) {
     fit <- .progressive_screen(x[ok], y[ok], adj_cols, df, ok,
-                               settings, primitives)
+                               settings)
   } else {
-    fit <- .fit_pair(x[ok], y[ok], adj_cols, df, ok, primitives)
+    fit <- .fit_pair(x[ok], y[ok], adj_cols, df, ok)
   }
   if (is.null(fit) || is.null(fit$evidence)) return(list())
 
@@ -148,14 +148,14 @@
 # shows enough signal. Stability is "high" if the two passes agree on
 # strength tier, "medium" otherwise.
 .progressive_screen <- function(x, y, adj_cols, df, ok,
-                                settings, primitives) {
+                                settings) {
   n <- length(x)
   s1 <- min(settings$subsample_probe, n)
   s2 <- min(settings$subsample_confirm, n)
 
   set.seed(settings$seed)
   idx1 <- sample.int(n, s1)
-  fit1 <- .fit_pair(x[idx1], y[idx1], adj_cols, df, ok[idx1], primitives)
+  fit1 <- .fit_pair(x[idx1], y[idx1], adj_cols, df, ok[idx1])
   if (is.null(fit1$evidence)) return(NULL)
 
   if (abs(fit1$evidence$r) < settings$weak_threshold) {
@@ -166,7 +166,7 @@
 
   if (s2 > s1) {
     idx2 <- sample.int(n, s2)
-    fit2 <- .fit_pair(x[idx2], y[idx2], adj_cols, df, ok[idx2], primitives)
+    fit2 <- .fit_pair(x[idx2], y[idx2], adj_cols, df, ok[idx2])
     if (is.null(fit2$evidence)) {
       return(list(evidence = fit1$evidence, stability = "low"))
     }
@@ -181,18 +181,18 @@
   list(evidence = fit1$evidence, stability = "high")
 }
 
-.fit_pair <- function(x_ok, y_ok, adj_cols, df, ok, primitives) {
+.fit_pair <- function(x_ok, y_ok, adj_cols, df, ok) {
   raw_r <- adjusted_r <- NA_real_
   if (length(adj_cols) > 0L) {
-    raw_ev <- primitives$lm_simple(y_ok, x_ok)
+    raw_ev <- lm_simple_cpp(y_ok, x_ok)
     if (!is.null(raw_ev)) raw_r <- raw_ev$r
     A_ok <- as.matrix(df[ok, adj_cols, drop = FALSE])
-    x_sc <- as.numeric(primitives$residualize(x_ok, A_ok))
-    y_sc <- as.numeric(primitives$residualize(y_ok, A_ok))
-    ev <- primitives$lm_simple(y_sc, x_sc)
+    x_sc <- as.numeric(residualize_cpp(x_ok, A_ok))
+    y_sc <- as.numeric(residualize_cpp(y_ok, A_ok))
+    ev <- lm_simple_cpp(y_sc, x_sc)
     if (!is.null(ev)) adjusted_r <- ev$r
   } else {
-    ev <- primitives$lm_simple(y_ok, x_ok)
+    ev <- lm_simple_cpp(y_ok, x_ok)
   }
   list(
     evidence   = ev,
@@ -215,7 +215,7 @@
 # Categorical / group_id × numeric
 # ---------------------------------------------------------------------------
 
-.cat_num_pairs <- function(df, cat_cols, num_cols, settings, primitives, fps) {
+.cat_num_pairs <- function(df, cat_cols, num_cols, settings, fps) {
   findings <- list(); ignored <- list()
 
   for (cat_nm in cat_cols) {
@@ -231,7 +231,7 @@
         next
       }
 
-      fit <- primitives$group_summary(y[ok], as.character(g[ok]))
+      fit <- group_summary_cpp(y[ok], as.character(g[ok]))
       if (is.null(fit) || is.null(fit$eta2) || !is.numeric(fit$eta2)) next
 
       findings[[length(findings) + 1L]] <- .new_finding(
@@ -259,7 +259,7 @@
 # A meaningful systematic drift implies the spatial sample shifts with time.
 # ---------------------------------------------------------------------------
 
-.drift_pairs <- function(df, temporal_cols, spatial_cols, settings, primitives) {
+.drift_pairs <- function(df, temporal_cols, spatial_cols, settings) {
   findings <- list(); ignored <- list()
   if (length(temporal_cols) == 0L || length(spatial_cols) == 0L) {
     return(list(findings = findings, ignored = ignored))
@@ -277,7 +277,7 @@
       ok <- which(stats::complete.cases(t_num, s))
       if (length(ok) < settings$min_obs) next
 
-      fit <- primitives$lm_simple(s[ok], t_num[ok])
+      fit <- lm_simple_cpp(s[ok], t_num[ok])
       if (is.null(fit)) next
 
       findings[[length(findings) + 1L]] <- .new_finding(
@@ -303,7 +303,7 @@
 # constant. Treated as a structural relationship rather than a finding.
 # ---------------------------------------------------------------------------
 
-.compositional_pairs <- function(df, roles, settings, primitives) {
+.compositional_pairs <- function(df, roles, settings) {
   findings <- list(); ignored <- list()
   comp_cols <- names(roles)[roles == "compositional"]
   if (length(comp_cols) < 2L) return(list(findings = findings, ignored = ignored))
@@ -425,7 +425,7 @@
 # than the raw strength, emit a `confounded` finding.
 # ---------------------------------------------------------------------------
 
-.confounder_pairs <- function(df, num_cols, cat_cols, settings, primitives) {
+.confounder_pairs <- function(df, num_cols, cat_cols, settings) {
   findings <- list(); ignored <- list()
   if (length(num_cols) < 2L || length(cat_cols) == 0L) {
     return(list(findings = findings, ignored = ignored))
@@ -443,7 +443,7 @@
       set.seed(settings$seed)
       ok <- sample(ok, min(length(ok), settings$subsample_confirm))
     }
-    raw_fit <- primitives$lm_simple(y[ok], x[ok])
+    raw_fit <- lm_simple_cpp(y[ok], x[ok])
     if (is.null(raw_fit) || !is.numeric(raw_fit$r)) next
     raw_strength <- abs(raw_fit$r)
     if (raw_strength < settings$moderate_threshold) next
@@ -458,9 +458,9 @@
       Z <- stats::model.matrix(~ factor(z[ok_z]))[, -1L, drop = FALSE]
       if (ncol(Z) == 0L) next
 
-      x_res <- as.numeric(primitives$residualize(x[ok_z], Z))
-      y_res <- as.numeric(primitives$residualize(y[ok_z], Z))
-      adj_fit <- primitives$lm_simple(y_res, x_res)
+      x_res <- as.numeric(residualize_cpp(x[ok_z], Z))
+      y_res <- as.numeric(residualize_cpp(y[ok_z], Z))
+      adj_fit <- lm_simple_cpp(y_res, x_res)
       if (is.null(adj_fit)) next
 
       adj_strength <- abs(adj_fit$r)
@@ -501,7 +501,7 @@
 # variance, surface as a nonlinear finding.
 # ---------------------------------------------------------------------------
 
-.nonlinear_pairs <- function(df, num_cols, adj_cols, settings, primitives) {
+.nonlinear_pairs <- function(df, num_cols, adj_cols, settings) {
   findings <- list(); ignored <- list()
   if (length(num_cols) < 2L) return(list(findings = findings, ignored = ignored))
   cols  <- setdiff(num_cols, adj_cols)
@@ -521,12 +521,12 @@
     }
 
     xs <- as.numeric(x[ok]); ys <- as.numeric(y[ok])
-    lin_fit <- primitives$lm_simple(ys, xs)
+    lin_fit <- lm_simple_cpp(ys, xs)
     if (is.null(lin_fit)) next
 
     X2 <- cbind(xs, xs^2)
     if (!all(is.finite(X2))) next
-    quad_fit <- .lm_multiple_r(ys, X2)
+    quad_fit <- .lm_multiple(ys, X2)
     if (is.null(quad_fit)) next
 
     delta <- quad_fit$r2 - (lin_fit$r2 %||% 0)
@@ -562,7 +562,7 @@
 # Cramer's V between two low-cardinality categorical / group_id columns.
 # ---------------------------------------------------------------------------
 
-.cat_cat_pairs <- function(df, cat_cols, settings, primitives, fps) {
+.cat_cat_pairs <- function(df, cat_cols, settings, fps) {
   findings <- list(); ignored <- list()
   if (length(cat_cols) < 2L) return(list(findings = findings, ignored = ignored))
 

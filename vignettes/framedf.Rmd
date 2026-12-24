@@ -103,8 +103,8 @@ details(fd)
 
 `details()` is the place to go when an output surprises you. It tells you
 which mode the screening ran in, what role each column was given, which
-rules caused some pairs to be skipped, and whether the C++ backend was
-used.
+rules caused some pairs to be skipped, and which method screened each
+kind of pair.
 
 ## Adjust for a Confounder
 

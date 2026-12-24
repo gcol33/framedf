@@ -80,9 +80,8 @@ details.frame_df <- function(x, ...) {
 }
 
 .backend_lines <- function(x) {
-  use_cpp <- isTRUE(.framedf_env$use_cpp)
   c(
-    sprintf("primitives: %s", if (use_cpp) "C++ (Rcpp)" else "R"),
+    "primitives: C++ (Rcpp)",
     "numeric numeric pairs: screened by ordinary least squares (with QR residualisation when adjusted)",
     "categorical numeric pairs: one-way analysis-of-variance summaries, eta squared as effect size",
     "compositional pairs: pairwise sum stability under coefficient of variation",

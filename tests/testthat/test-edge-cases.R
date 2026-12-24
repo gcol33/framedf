@@ -44,14 +44,14 @@ test_that("C++ primitives return NULL when nothing can be estimated", {
   expect_null(group_summary_cpp(c(1, 2, 3, 4), rep("a", 4)))
 })
 
-test_that("R and C++ residualisation agree on a rank-deficient design", {
+test_that("residualisation handles a rank-deficient design", {
   set.seed(1)
   y <- stats::rnorm(40)
   z <- stats::rnorm(40)
   X <- cbind(z, 2 * z)
-  expect_equal(as.numeric(.residualize_r(y, X)),
-               as.numeric(residualize_cpp(y, X)))
-  expect_false(anyNA(.residualize_r(y, X)))
+  res <- as.numeric(residualize_cpp(y, X))
+  expect_false(anyNA(res))
+  expect_equal(res, unname(stats::residuals(stats::lm(y ~ z))))
 })
 
 test_that("unused factor levels do not change the triage", {
