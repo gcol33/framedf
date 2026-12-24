@@ -29,3 +29,32 @@ test_that("framedf exports no name that masks base or recommended packages", {
   ))
   expect_length(intersect(ours, theirs), 0L)
 })
+
+test_that("nested structure on large data is exact and ignores the RNG state", {
+  set.seed(1)
+  n    <- 60000L
+  site <- sample(rep_len(1:600, n))
+  df <- data.frame(site_id = site,
+                   region  = paste0("r", site %% 20L),
+                   v       = stats::rnorm(n))
+  nested <- triage(df)$structure$nested
+  expect_length(nested, 1L)
+  expect_equal(nested[[1]], list(child = "site_id", parent = "region"))
+
+  # One row that puts a site into a second region breaks the nesting,
+  # whichever rows a random draw would have picked.
+  df$region[which(df$site_id == 7L)[1L]] <- "zz"
+  for (seed in 1:8) {
+    set.seed(seed)
+    expect_length(triage(df)$structure$nested, 0L)
+  }
+})
+
+test_that(".is_nested follows the definition", {
+  a <- c(1, 1, 2, 2, 3, 3)
+  expect_true(.is_nested(a, c("x", "x", "x", "x", "y", "y")))
+  expect_false(.is_nested(a, c("x", "y", "x", "x", "y", "y")))
+  expect_false(.is_nested(1:6, a))
+  expect_false(.is_nested(rep(1, 6), a))
+  expect_true(.is_nested(factor(a), factor(c("x", "x", "x", "x", "y", "y"))))
+})

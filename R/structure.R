@@ -36,8 +36,7 @@
   }
 
   obs_unit <- .detect_observation_unit(df, roles, fps)
-  nested   <- .detect_nestedness(df, roles, fps, ids, group_ids,
-                                 group_cats, spatial)
+  nested   <- .detect_nestedness(df, c(ids, group_ids, group_cats))
   comp_grp <- names(roles)[roles == "compositional"]
 
   shape <- .classify_shape(
@@ -113,23 +112,17 @@
 }
 
 # Nestedness: A nested in B if each value of A maps to one value of B.
-# We check candidates among id, group_id, partition-categorical, and
-# spatial/admin grouping columns. Cheap exact check using a tabulation;
-# downsamples for very large data.
-.detect_nestedness <- function(df, roles, fps, ids, group_ids,
-                               group_cats, spatial) {
-  cands <- unique(c(ids, group_ids, group_cats))
+# Candidates are the id, group_id and partition-categorical columns; every
+# pair is checked on all rows where both are observed.
+.detect_nestedness <- function(df, cands) {
+  cands <- unique(cands)
   if (length(cands) < 2L) return(list())
-
-  n <- nrow(df)
-  rows <- if (n > 50000L) sample.int(n, 50000L) else seq_len(n)
-  d <- df[rows, cands, drop = FALSE]
 
   out <- list()
   pairs <- utils::combn(cands, 2L, simplify = FALSE)
   for (pair in pairs) {
     a_nm <- pair[[1L]]; b_nm <- pair[[2L]]
-    a <- d[[a_nm]]; b <- d[[b_nm]]
+    a <- df[[a_nm]]; b <- df[[b_nm]]
     ok <- !is.na(a) & !is.na(b)
     if (sum(ok) < 10L) next
     a <- a[ok]; b <- b[ok]
@@ -147,17 +140,16 @@
   out
 }
 
-# A nested in B: each unique value of A appears with at most one value
-# of B (modulo a tiny tolerance for noise).
+# A nested in B: each value of A appears with exactly one value of B, that
+# is, there are as many distinct (A, B) combinations as values of A. A
+# constant A, or an A that is unique per row, is not counted as nested.
+# NA-free input assumed.
 .is_nested <- function(a, b) {
-  ua <- unique(a)
-  if (length(ua) <= 1L) return(FALSE)
-  if (length(ua) == length(a)) return(FALSE)
-  for (av in ua) {
-    bs <- unique(b[a == av])
-    if (length(bs) > 1L) return(FALSE)
-  }
-  TRUE
+  ia   <- match(a, unique(a))
+  n_a  <- max(ia)
+  if (n_a <= 1L || n_a == length(a)) return(FALSE)
+  ib   <- match(b, unique(b))
+  length(unique(ia + (ib - 1) * n_a)) == n_a
 }
 
 .name_is_partition <- function(name) {
