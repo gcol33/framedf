@@ -16,8 +16,10 @@
 * `triage()` restores the caller's random-number state on exit. On data
   above `subsample_threshold` it used to leave the generator seeded with
   `seed`.
-* A non-numeric `adjustment` column gives a clear error, and an
-  `adjustment` name that is not in the data gives a warning.
+* `adjustment` must be a character vector naming numeric or logical columns
+  of the data; anything else is an error. A value that is not a character
+  vector, or a name that is not in the data, used to be ignored without a
+  message, so the result was unadjusted.
 * `relationships()` gives a clear error for an unknown `min_strength`.
 * `anomalies()` returns an empty list, as documented, when nothing is
   flagged.

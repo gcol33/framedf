@@ -108,7 +108,9 @@ test_that("adjustment columns are validated", {
   df <- data.frame(a = stats::rnorm(50), b = stats::rnorm(50),
                    g = sample(letters[1:3], 50, replace = TRUE))
   expect_error(triage(df, adjustment = "g"), "must be numeric")
-  expect_warning(triage(df, adjustment = "not_a_column"), "not found")
+  expect_error(triage(df, adjustment = 1), "must be a character vector")
+  expect_error(triage(df, adjustment = c("a", "not_a_column")),
+               "not found in `data`: not_a_column")
 })
 
 test_that("relationships() rejects an unknown min_strength", {

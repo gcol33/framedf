@@ -17,7 +17,8 @@
 #' @param data A data frame.
 #' @param adjustment Optional character vector of column names to partial
 #'   out (residualize against) before numeric–numeric screening. Useful when
-#'   one variable is suspected of confounding most pairs.
+#'   one variable is suspected of confounding most pairs. Every name must be
+#'   a numeric or logical column of `data`; anything else is an error.
 #' @param ... Optional overrides for screening settings. See
 #'   [framedf_settings()] for the full list with defaults.
 #'
@@ -164,15 +165,15 @@ framedf_settings <- function(adjustment = NULL, ...) {
 .check_adjustment <- function(data, adjustment) {
   if (is.null(adjustment)) return(invisible(NULL))
   if (!is.character(adjustment)) {
-    stop("`adjustment` must be a character vector of column names")
+    stop("`adjustment` must be a character vector of column names",
+         call. = FALSE)
   }
   unknown <- setdiff(adjustment, names(data))
   if (length(unknown) > 0L) {
-    warning("`adjustment` column(s) not found in `data` and ignored: ",
-            paste(unknown, collapse = ", "), call. = FALSE)
+    stop("`adjustment` columns not found in `data`: ",
+         paste(unknown, collapse = ", "), call. = FALSE)
   }
-  present <- intersect(adjustment, names(data))
-  bad <- present[!vapply(present, function(nm) {
+  bad <- adjustment[!vapply(adjustment, function(nm) {
     is.numeric(data[[nm]]) || is.logical(data[[nm]])
   }, logical(1L))]
   if (length(bad) > 0L) {

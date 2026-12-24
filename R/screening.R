@@ -11,7 +11,6 @@
   temporal_cols <- names(roles)[roles == "temporal"]
   spatial_cols  <- names(roles)[roles %in% c("coord_lat", "coord_lon")]
   adj_cols  <- settings$adjustment %||% character(0)
-  adj_cols  <- adj_cols[adj_cols %in% names(df)]
 
   ignored_cols <- names(roles)[roles %in% .ignored_roles]
 

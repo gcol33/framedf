@@ -11,7 +11,8 @@ triage(data, adjustment = NULL, ...)
 
 \item{adjustment}{Optional character vector of column names to partial
 out (residualize against) before numeric–numeric screening. Useful when
-one variable is suspected of confounding most pairs.}
+one variable is suspected of confounding most pairs. Every name must be
+a numeric or logical column of \code{data}; anything else is an error.}
 
 \item{...}{Optional overrides for screening settings. See
 \code{\link[=framedf_settings]{framedf_settings()}} for the full list with defaults.}
