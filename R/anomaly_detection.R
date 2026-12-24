@@ -173,8 +173,21 @@
     column = name, type = "temporal_gap",
     method = "core_period", n = length(outside),
     bounds = c(lo, hi),
+    bounds_label = .format_temporal(c(lo, hi), col),
     tag    = "isolated_temporal"
   ))
+}
+
+# Write numeric positions on the time axis of `col` in the units of `col`:
+# dates and date-times as such, year-like numbers as numbers.
+.format_temporal <- function(vals, col) {
+  if (inherits(col, "Date")) {
+    format(.Date(vals))
+  } else if (inherits(col, "POSIXct")) {
+    format(.POSIXct(vals, tz = attr(col, "tzone") %||% ""))
+  } else {
+    format(vals, digits = 6L)
+  }
 }
 
 # Detect coordinates that may have been swapped: most values of the

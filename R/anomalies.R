@@ -2,7 +2,8 @@
 #'
 #' Lists per-column anomalies grouped by qualitative pattern: implausible
 #' values, totals exceeding bounds, capitalization inconsistency, rare
-#' levels, distributional outliers, and skewed distributions.
+#' levels, distributional outliers, skewed distributions, isolated dates,
+#' and a possible swap of latitude and longitude.
 #'
 #' Numeric backing detail (Tukey fences, skewness coefficients, indices of
 #' offending rows) is available on the returned object; the print view is
@@ -77,6 +78,14 @@ anomalies.frame_df <- function(x, ...) {
     rare_levels = sprintf(
       "%s\n  pattern: levels represented by very few rows\n  count: %d levels < %d rows\n  examples: %s\n\n",
       f$column, f$n_rare, f$threshold, paste(f$examples, collapse = ", ")
+    ),
+    temporal_gap = sprintf(
+      "%s\n  pattern: isolated values outside the main sampling period\n  count: %d\n  fence: [%s, %s]\n\n",
+      f$column, f$n, f$bounds_label[[1]], f$bounds_label[[2]]
+    ),
+    possible_swap = sprintf(
+      "%s\n  pattern: latitude and longitude possibly swapped\n  count: %d\n  columns: %s\n\n",
+      f$column, f$n, paste(f$cols, collapse = ", ")
     ),
     sprintf("%s\n  type: %s\n\n", f$column, f$type)
   )

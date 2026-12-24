@@ -82,38 +82,93 @@ relationships.frame_df <- function(x, min_strength = "weak",
 #     stability: high
 #     method:    numeric screening
 .print_relationship_block <- function(f) {
-  pair <- sprintf("%s ~ %s", f$y, f$x)
-  cat(pair, "\n", sep = "")
-
-  fields <- list()
-  if (f$type == "numeric_numeric") {
-    fields$direction <- f$direction
-    fields$strength  <- f$strength
-    fields$stability <- f$stability %||% "high"
-    fields$method    <- "numeric screening"
-    if (isTRUE(f$adjusted)) fields$method <- "numeric screening (adjusted)"
-  } else if (f$type == "categorical_numeric") {
-    fields$pattern   <- "group effect"
-    fields$strength  <- f$strength
-    fields$stability <- f$stability %||% "high"
-    fields$method    <- "categorical numeric screen"
-    if (!is.na(f$concern %||% NA_character_)) fields$concern <- f$concern
-  } else if (f$type == "drift") {
-    fields$pattern   <- "temporal spatial drift"
-    fields$strength  <- f$strength
-    fields$stability <- f$stability %||% "high"
-    fields$method    <- "drift screen"
-    if (!is.na(f$concern %||% NA_character_)) fields$concern <- f$concern
-  } else if (f$type == "compositional") {
-    fields$pattern   <- "constrained complement"
-    fields$concern   <- f$concern %||% "compositional relationship"
-    fields$method    <- "compositional sum check"
-  }
-
+  cat(.relationship_header(f), "\n", sep = "")
+  fields <- .relationship_fields(f)
   for (nm in names(fields)) {
     cat(sprintf("  %s: %s\n", nm, fields[[nm]]))
   }
   cat("\n")
+}
+
+# A multi-target finding has several response columns; they are listed
+# separated by commas on the left-hand side.
+.relationship_header <- function(f) {
+  y <- if (f$type == "multi_target") {
+    paste(f$evidence$targets, collapse = ", ")
+  } else {
+    f$y
+  }
+  sprintf("%s ~ %s", y, f$x)
+}
+
+# The fields shown for one finding, by finding type, in print order.
+# Fields without a value are dropped.
+.relationship_fields <- function(f) {
+  stability <- f$stability %||% "high"
+  concern   <- f$concern %||% NA_character_
+  fields <- switch(f$type,
+    numeric_numeric = list(
+      direction = f$direction,
+      strength  = f$strength,
+      stability = stability,
+      method    = if (isTRUE(f$adjusted)) "numeric screening (adjusted)"
+                  else "numeric screening"
+    ),
+    categorical_numeric = list(
+      pattern   = "group effect",
+      strength  = f$strength,
+      stability = stability,
+      method    = "categorical numeric screen",
+      concern   = concern
+    ),
+    drift = list(
+      pattern   = "temporal spatial drift",
+      strength  = f$strength,
+      stability = stability,
+      method    = "drift screen",
+      concern   = concern
+    ),
+    compositional = list(
+      pattern   = "constrained complement",
+      concern   = if (is.na(concern)) "compositional relationship" else concern,
+      method    = "compositional sum check"
+    ),
+    confounded = list(
+      pattern        = "weakens after adjustment",
+      direction      = f$direction,
+      strength       = f$strength,
+      `adjusted for` = paste(f$adjustment_vars, collapse = ", "),
+      method         = "partial regression screen",
+      concern        = concern
+    ),
+    nonlinear = list(
+      pattern   = "curved relationship",
+      strength  = f$strength,
+      stability = stability,
+      method    = "quadratic screen",
+      concern   = concern
+    ),
+    multi_target = list(
+      pattern   = "group effect on several columns",
+      strength  = f$strength,
+      stability = stability,
+      method    = "categorical numeric screen",
+      concern   = concern
+    ),
+    cat_cat = list(
+      pattern   = "association between categories",
+      strength  = f$strength,
+      stability = stability,
+      method    = "Cramer's V screen"
+    ),
+    list(
+      strength  = f$strength,
+      stability = stability,
+      method    = f$type,
+      concern   = concern
+    )
+  )
+  fields[!vapply(fields, function(v) is.null(v) || is.na(v), logical(1L))]
 }
 
 .print_ignored_pairs <- function(x) {

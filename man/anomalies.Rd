@@ -20,7 +20,8 @@ The list of anomaly findings, invisibly.
 \description{
 Lists per-column anomalies grouped by qualitative pattern: implausible
 values, totals exceeding bounds, capitalization inconsistency, rare
-levels, distributional outliers, and skewed distributions.
+levels, distributional outliers, skewed distributions, isolated dates,
+and a possible swap of latitude and longitude.
 }
 \details{
 Numeric backing detail (Tukey fences, skewness coefficients, indices of

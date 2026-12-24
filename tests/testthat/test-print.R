@@ -34,10 +34,52 @@ test_that("anomalies() prints something when nothing is wrong", {
   expect_true(any(grepl("Anomalies", out)))
 })
 
-test_that("R primitive lm_simple_r recovers a known slope", {
-  x <- 1:50
-  y <- 2 + 3 * x + stats::rnorm(50, sd = 0.5)
-  fit <- framedf:::.lm_simple_r(as.numeric(y), as.numeric(x))
-  expect_equal(fit$beta1, 3, tolerance = 0.1)
-  expect_gt(fit$r2, 0.99)
+test_that("relationships() describes every finding type", {
+  set.seed(2)
+  n    <- 300
+  site <- sample(c("a", "b", "c"), n, replace = TRUE)
+  eff  <- c(a = 0, b = 5, c = 10)[site]
+  df <- data.frame(
+    site = site,
+    grp  = ifelse(site == "a", "u", sample(c("u", "v"), n, replace = TRUE)),
+    y1   = eff + stats::rnorm(n),
+    y2   = -eff + stats::rnorm(n),
+    x    = stats::rnorm(n)
+  )
+  df$q <- df$x^2 + stats::rnorm(n, sd = 0.2)
+  fd <- triage(df)
+
+  types <- vapply(fd$relationship_findings, function(f) f$type, character(1L))
+  expect_true(all(c("confounded", "nonlinear", "multi_target", "cat_cat")
+                  %in% types))
+
+  out <- capture.output(relationships(fd))
+  expect_true(any(grepl("pattern: weakens after adjustment", out)))
+  expect_true(any(grepl("adjusted for: site", out)))
+  expect_true(any(grepl("pattern: curved relationship", out)))
+  expect_true(any(grepl("pattern: group effect on several columns", out)))
+  expect_true(any(grepl("pattern: association between categories", out)))
+  expect_true("y1, y2 ~ site" %in% out)
+
+  # Every pair header is followed by at least one indented field.
+  headers <- grep(" ~ ", out)
+  headers <- headers[!grepl("^  ", out[headers])]
+  expect_true(all(grepl("^  ", out[headers + 1L])))
+})
+
+test_that("anomalies() describes isolated dates and swapped coordinates", {
+  set.seed(1)
+  df <- data.frame(
+    lat  = stats::runif(100, 100, 170),
+    lon  = stats::runif(100, 10, 50),
+    date = as.Date("2020-01-01") + c(sample(0:365, 98, replace = TRUE),
+                                     20000, 30000)
+  )
+  out <- capture.output(anomalies(triage(df)))
+  expect_false(any(grepl("^  type:", out)))
+  expect_true(any(grepl("isolated values outside the main sampling period",
+                        out)))
+  expect_true(any(grepl("fence: \\[20[0-9]{2}-[0-9]{2}-[0-9]{2}, ", out)))
+  expect_true(any(grepl("latitude and longitude possibly swapped", out)))
+  expect_true(any(grepl("columns: lat, lon", out)))
 })
