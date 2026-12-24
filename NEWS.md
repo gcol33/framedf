@@ -2,6 +2,25 @@
 
 * `frame()` is renamed `triage()`, so attaching framedf no longer masks
   `graphics::frame()`.
+* `triage()` no longer stops on `Inf`, `-Inf` or `NaN` in a numeric column.
+  Pair screens treat them as missing; an infinite value is still counted
+  as an outlier.
+* `triage()` no longer stops when one column of a pair is constant on the
+  rows where both are observed, or when sums of squares overflow. The pair
+  is left unscreened.
+* Unused factor levels no longer change the result. They made a factor
+  look like an identifier, hid categorical associations, reported
+  capitalisation variants that do not occur in the data, and stopped the
+  clustered-missingness check with an error.
+* `POSIXlt` columns are read as temporal.
+* `triage()` restores the caller's random-number state on exit. On data
+  above `subsample_threshold` it used to leave the generator seeded with
+  `seed`.
+* A non-numeric `adjustment` column gives a clear error, and an
+  `adjustment` name that is not in the data gives a warning.
+* `relationships()` gives a clear error for an unknown `min_strength`.
+* `anomalies()` returns an empty list, as documented, when nothing is
+  flagged.
 
 # framedf 0.1.0
 
