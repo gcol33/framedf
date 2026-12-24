@@ -177,9 +177,9 @@
   ))
 }
 
-# Detect coordinates that may have been swapped: a column tagged coord_lat
-# whose values look more like longitude (and vice versa). We look at the
-# range and require both columns to exist.
+# Detect coordinates that may have been swapped: most values of the
+# latitude column lie beyond 90 degrees but within the longitude range,
+# while most values of the longitude column would be legal latitudes.
 .check_coord_swap <- function(df, roles) {
   lat_cols <- names(roles)[roles == "coord_lat"]
   lon_cols <- names(roles)[roles == "coord_lon"]

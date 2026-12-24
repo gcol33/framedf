@@ -42,6 +42,21 @@ test_that("a few impossible coord values do not disqualify the role", {
   expect_equal(fd$roles[["latitude"]], "coord_lat")
 })
 
+test_that("a latitude column holding values beyond 90 degrees stays a coordinate", {
+  set.seed(1)
+  fd <- triage(data.frame(lat = stats::runif(100, 100, 170),
+                          y   = stats::rnorm(100)))
+  expect_equal(fd$roles[["lat"]], "coord_lat")
+})
+
+test_that("projected coordinates in metres are not read as degrees", {
+  set.seed(1)
+  fd <- triage(data.frame(lat = stats::runif(100, 5e6, 6e6),
+                          lon = stats::runif(100, 3e5, 7e5)))
+  expect_equal(fd$roles[["lat"]], "measurement")
+  expect_equal(fd$roles[["lon"]], "measurement")
+})
+
 test_that("compositional cover columns get the compositional role", {
   df <- data.frame(
     native_cover = stats::runif(50, 0, 1),

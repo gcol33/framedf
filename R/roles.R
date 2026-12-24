@@ -61,9 +61,11 @@
 
     nm_lo <- tolower(name)
 
-    # Coordinates: detected by both name and plausible range.
-    if (.name_is_lat(nm_lo) && .range_is_lat(vals))   return("coord_lat")
-    if (.name_is_lon(nm_lo) && .range_is_lon(vals))   return("coord_lon")
+    # Coordinates: the name decides which axis a column is, the range only
+    # whether its values are in degrees at all. A latitude column holding
+    # longitudes therefore keeps its role and reaches the anomaly checks.
+    if (.name_is_lat(nm_lo) && .range_is_degrees(vals)) return("coord_lat")
+    if (.name_is_lon(nm_lo) && .range_is_degrees(vals)) return("coord_lon")
 
     # Year-like temporal column: integer in a plausible calendar range.
     if (.is_year_like(col, name, nrow_df))            return("temporal")
@@ -214,15 +216,11 @@
     grepl("(^|_)(lon|lng|long)(_|$)", nm_lo)
 }
 
-.range_is_lat <- function(vals) {
-  if (length(vals) == 0L) return(FALSE)
-  # Allow up to 1% of values outside the legal range; those will be flagged
-  # as anomalies but do not disqualify the column from coord_lat.
-  q <- stats::quantile(vals, c(0.01, 0.99))
-  q[[1]] >= -90 && q[[2]] <= 90
-}
-
-.range_is_lon <- function(vals) {
+# Degrees on either axis lie within [-180, 180]. Up to 1% of values on each
+# side may fall outside; larger values (metres in a projected system) mean
+# the column is not a geographic coordinate.
+.range_is_degrees <- function(vals) {
+  vals <- vals[is.finite(vals)]
   if (length(vals) == 0L) return(FALSE)
   q <- stats::quantile(vals, c(0.01, 0.99))
   q[[1]] >= -180 && q[[2]] <= 180

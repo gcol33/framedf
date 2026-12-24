@@ -47,7 +47,7 @@ in plain language.
 | `admin_index`   | Sequential integer with a row-number-like name.                                               | Excluded.                                                                            |
 | `group_id`      | Repeated integer or repeated character with id-like name.                                     | Excluded from the symmetric numeric sweep, but used as a *grouping* in cat–num scan. |
 | `temporal`      | Date or POSIX class; or integer in 1500–2200 with a year-like name.                           | Excluded from the symmetric sweep; participates in the drift screen.                 |
-| `coord_lat`     | Name matches `lat`/`latitude` and the bulk of values fall within `[-90, 90]`.                 | Excluded; participates in the drift screen.                                          |
+| `coord_lat`     | Name matches `lat`/`latitude` and the bulk of values fall within `[-180, 180]`; values beyond `[-90, 90]` are reported as anomalies. | Excluded; participates in the drift screen.      |
 | `coord_lon`     | Name matches `lon`/`lng`/`longitude` and the bulk of values fall within `[-180, 180]`.        | Excluded; participates in the drift screen.                                          |
 | `measurement`   | Continuous numeric without any other cue.                                                     | Screened symmetrically against all other measurements (and compositionals).          |
 | `compositional` | Numeric with a name like `*cover*`, `*pct*`, `*share*`, `*proportion*`, in `[0, 1]` or `[0, 100]`. | Screened, plus checked pairwise for constrained-complement structure.            |

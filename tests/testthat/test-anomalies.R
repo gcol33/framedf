@@ -26,6 +26,28 @@ test_that("implausible coordinate values are reported", {
   expect_equal(imp[[1]]$column, "latitude")
 })
 
+test_that("swapped latitude and longitude columns are reported", {
+  set.seed(1)
+  fd <- triage(data.frame(
+    lat = stats::runif(100, 100, 170),
+    lon = stats::runif(100, 10, 50)
+  ))
+  expect_equal(fd$roles[["lat"]], "coord_lat")
+  expect_equal(fd$roles[["lon"]], "coord_lon")
+  types <- vapply(fd$anomaly_findings, function(f) f$type, character(1L))
+  expect_true("possible_swap" %in% types)
+  expect_true("implausible_range" %in% types)
+})
+
+test_that("coordinates in their own ranges are not reported as swapped", {
+  set.seed(1)
+  fd <- triage(data.frame(
+    lat = stats::runif(100, -60, 70),
+    lon = stats::runif(100, 100, 170)
+  ))
+  expect_length(fd$anomaly_findings, 0L)
+})
+
 test_that("inconsistent capitalization is detected", {
   fd <- triage(data.frame(
     species = c(rep("Quercus robur", 50), rep("quercus robur", 50))
