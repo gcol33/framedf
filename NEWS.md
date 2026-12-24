@@ -21,6 +21,24 @@
 * `relationships()` gives a clear error for an unknown `min_strength`.
 * `anomalies()` returns an empty list, as documented, when nothing is
   flagged.
+* A column named like a latitude or longitude is a coordinate whenever
+  its values are in degrees (within `[-180, 180]`). A latitude column
+  holding values beyond 90 used to be read as a plain measurement, so
+  neither the implausible-range check nor the swap check saw it; swapped
+  latitude and longitude columns are now reported.
+* `relationships()` describes confounded, nonlinear, multi-target and
+  categorical-categorical findings with pattern, strength and method; it
+  used to print only the `y ~ x` line for them. `anomalies()` describes
+  isolated dates and possible coordinate swaps in the same way.
+* Nested structure is checked on all rows. Above 50,000 rows it used to be
+  checked on a random sample drawn from the caller's random-number stream,
+  so the result could change between calls.
+* A grouping column is tried as a confounder only when removing its level
+  means leaves at least `min_obs` free observations. With nearly as many
+  levels as rows the adjusted strength was noise and could produce a
+  "confounded" finding by chance.
+* The pure-R copies of the regression primitives are removed; screening
+  always runs on the compiled ones.
 
 # framedf 0.1.0
 
