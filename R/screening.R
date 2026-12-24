@@ -4,6 +4,7 @@
 # that drive the human-readable output.
 
 .screen_relationships <- function(df, roles, fps, settings, primitives) {
+  df <- .nonfinite_as_missing(df)
   meas_cols <- names(roles)[roles %in% c("measurement", "compositional")]
   cat_cols  <- names(roles)[roles %in% c("categorical", "flag")]
   group_cols <- names(roles)[roles == "group_id"]
@@ -46,6 +47,22 @@
     ignored_cols     = ignored_cols,
     n_pairs_screened = length(findings) + length(ignored_pairs)
   )
+}
+
+# Inf, -Inf and NaN carry no usable position on a numeric axis, so every
+# pair screen treats them as missing and fits on the remaining rows.
+.nonfinite_as_missing <- function(df) {
+  for (j in seq_along(df)) {
+    col <- df[[j]]
+    if (is.double(col) && !is.object(col)) {
+      bad <- !is.finite(col) & !is.na(col)
+      if (any(bad)) {
+        col[bad] <- NA_real_
+        df[[j]] <- col
+      }
+    }
+  }
+  df
 }
 
 # ---------------------------------------------------------------------------
@@ -508,6 +525,7 @@
     if (is.null(lin_fit)) next
 
     X2 <- cbind(xs, xs^2)
+    if (!all(is.finite(X2))) next
     quad_fit <- .lm_multiple_r(ys, X2)
     if (is.null(quad_fit)) next
 

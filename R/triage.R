@@ -48,6 +48,11 @@ triage <- function(data, adjustment = NULL, ...) {
 
   settings   <- framedf_settings(adjustment = adjustment, ...)
   primitives <- .build_primitives()
+  .check_adjustment(data, settings$adjustment)
+  data       <- .normalise_columns(data)
+
+  rng_state <- .get_rng_state()
+  on.exit(.set_rng_state(rng_state), add = TRUE)
 
   fps        <- .fingerprint_columns(data)
   roles      <- .infer_roles(data, settings)
@@ -138,6 +143,65 @@ framedf_settings <- function(adjustment = NULL, ...) {
   args <- list(...)
   for (nm in names(args)) s[[nm]] <- args[[nm]]
   s
+}
+
+# Columns are brought to the representation the detectors assume: factors
+# carry only the levels that occur in the data, and date-times are POSIXct
+# (a POSIXlt column is a list of fields, not one value per row).
+.normalise_columns <- function(data) {
+  for (j in seq_along(data)) {
+    col <- data[[j]]
+    if (is.factor(col)) {
+      if (nlevels(col) != length(unique(col[!is.na(col)]))) {
+        data[[j]] <- droplevels(col)
+      }
+    } else if (inherits(col, "POSIXlt")) {
+      data[[j]] <- as.POSIXct(col)
+    }
+  }
+  data
+}
+
+.check_adjustment <- function(data, adjustment) {
+  if (is.null(adjustment)) return(invisible(NULL))
+  if (!is.character(adjustment)) {
+    stop("`adjustment` must be a character vector of column names")
+  }
+  unknown <- setdiff(adjustment, names(data))
+  if (length(unknown) > 0L) {
+    warning("`adjustment` column(s) not found in `data` and ignored: ",
+            paste(unknown, collapse = ", "), call. = FALSE)
+  }
+  present <- intersect(adjustment, names(data))
+  bad <- present[!vapply(present, function(nm) {
+    is.numeric(data[[nm]]) || is.logical(data[[nm]])
+  }, logical(1L))]
+  if (length(bad) > 0L) {
+    stop("`adjustment` columns must be numeric; not numeric: ",
+         paste(bad, collapse = ", "), call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+# The subsampling layer seeds the generator from `settings$seed`; the
+# caller's random-number stream is put back when triage() returns.
+.get_rng_state <- function() {
+  if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  } else {
+    NULL
+  }
+}
+
+.set_rng_state <- function(state) {
+  if (is.null(state)) {
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  } else {
+    assign(".Random.seed", state, envir = globalenv())
+  }
+  invisible(NULL)
 }
 
 # Choose C++ primitives when the shared library is loaded; fall back to R.

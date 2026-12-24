@@ -48,7 +48,9 @@
 
 .check_numeric <- function(col, name, settings) {
   out <- list()
-  vals <- col[!is.na(col)]
+  # Fences and moments are computed on the finite values; an infinite value
+  # still falls outside the fences and is counted as an outlier.
+  vals <- col[is.finite(col)]
   n    <- length(vals)
   if (n < 4L) return(out)
 
@@ -71,7 +73,7 @@
   m2   <- mean((vals - mu)^2)
   m3   <- mean((vals - mu)^3)
   skew <- if (m2 > 0) m3 / m2^(3 / 2) else 0
-  if (abs(skew) > settings$skew_threshold) {
+  if (is.finite(skew) && abs(skew) > settings$skew_threshold) {
     out[[length(out) + 1L]] <- list(
       column = name, type = "skewness", method = "moment",
       skewness = skew, direction = if (skew > 0) "right" else "left",
