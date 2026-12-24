@@ -79,3 +79,35 @@ test_that("adjustment shrinks an apparent correlation through a confounder", {
   ]]
   expect_gt(abs(raw_finding$evidence$r), abs(adj_finding$evidence$r))
 })
+
+test_that("a grouping column with few rows per level yields no confounded finding", {
+  set.seed(3)
+  n <- 20
+  hits <- 0L
+  for (i in seq_len(100)) {
+    x <- stats::rnorm(n)
+    df <- data.frame(
+      x = x,
+      y = 0.7 * x + stats::rnorm(n, sd = 0.7),
+      z = sample(rep_len(paste0("L", 1:15), n))
+    )
+    types <- vapply(triage(df)$relationship_findings,
+                    function(f) f$type, character(1L))
+    hits <- hits + ("confounded" %in% types)
+  }
+  expect_equal(hits, 0L)
+})
+
+test_that("a grouping column that drives both variables is reported as a confounder", {
+  set.seed(1)
+  n    <- 300
+  site <- sample(c("a", "b", "c"), n, replace = TRUE)
+  eff  <- c(a = 0, b = 5, c = 10)[site]
+  df <- data.frame(site = site,
+                   x = eff + stats::rnorm(n),
+                   y = eff + stats::rnorm(n))
+  conf <- Filter(function(f) f$type == "confounded",
+                 triage(df)$relationship_findings)
+  expect_length(conf, 1L)
+  expect_equal(conf[[1]]$adjustment_vars, "site")
+})

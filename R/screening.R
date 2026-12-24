@@ -454,6 +454,10 @@
       if (length(ok_z) < settings$min_obs) next
       lvls <- unique(z[ok_z])
       if (length(lvls) < 2L || length(lvls) > 50L) next
+      # Removing k level means leaves n - (k - 1) free observations for the
+      # partial correlation. With fewer than min_obs of them the adjusted
+      # strength is mostly noise and says nothing about confounding.
+      if (length(ok_z) - (length(lvls) - 1L) < settings$min_obs) next
 
       Z <- stats::model.matrix(~ factor(z[ok_z]))[, -1L, drop = FALSE]
       if (ncol(Z) == 0L) next
