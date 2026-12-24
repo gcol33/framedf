@@ -83,3 +83,25 @@ test_that("anomalies() describes isolated dates and swapped coordinates", {
   expect_true(any(grepl("latitude and longitude possibly swapped", out)))
   expect_true(any(grepl("columns: lat, lon", out)))
 })
+
+test_that("anomaly sentences agree with the number of columns", {
+  phrase <- function(tag, cols) {
+    .anomaly_phrase(tag, lapply(cols, function(nm) list(column = nm)))
+  }
+  expected <- list(
+    implausible_values          = c("contains", "contain"),
+    exceed_expected_totals      = c("occasionally exceeds",
+                                    "occasionally exceed"),
+    inconsistent_capitalization = c("contains", "contain"),
+    very_few_rows_levels        = c("has", "have"),
+    outliers                    = c("contains", "contain"),
+    skewed_distribution         = c("shows", "show"),
+    isolated_temporal           = c("has", "have")
+  )
+  for (tag in names(expected)) {
+    verb <- expected[[tag]]
+    expect_match(phrase(tag, "a"), paste0("^a ", verb[[1L]], " "), info = tag)
+    expect_match(phrase(tag, c("a", "b")), paste0("^a and b ", verb[[2L]], " "),
+                 info = tag)
+  }
+})

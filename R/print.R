@@ -189,31 +189,34 @@ print.frame_df <- function(x, ...) {
 }
 
 .anomaly_phrase <- function(tag, items) {
-  cols <- vapply(items, function(it) it$column, character(1L))
-  cols <- unique(cols)
-  one  <- length(cols) == 1L
-  noun <- if (one) cols[[1]] else .humanise_columns(cols)
+  cols <- unique(vapply(items, function(it) it$column, character(1L)))
+  noun <- .humanise_columns(cols)
+  # The verb agrees with the number of columns named in the sentence.
+  verb <- function(singular, plural) {
+    if (length(cols) == 1L) singular else plural
+  }
 
   switch(tag,
     implausible_values =
-      sprintf("%s contain%s implausible values", noun,
-              if (one) "s" else ""),
+      sprintf("%s %s implausible values", noun, verb("contains", "contain")),
     exceed_expected_totals =
-      sprintf("%s occasionally exceed expected totals", noun),
+      sprintf("%s occasionally %s expected totals", noun,
+              verb("exceeds", "exceed")),
     inconsistent_capitalization =
-      sprintf("%s contain%s inconsistent capitalization", noun,
-              if (one) "s" else ""),
+      sprintf("%s %s inconsistent capitalization", noun,
+              verb("contains", "contain")),
     very_few_rows_levels =
-      sprintf("%s have categorical levels represented by very few rows", noun),
+      sprintf("%s %s categorical levels represented by very few rows", noun,
+              verb("has", "have")),
     outliers =
-      sprintf("%s contain%s extreme values relative to most observations",
-              noun, if (one) "s" else ""),
+      sprintf("%s %s extreme values relative to most observations", noun,
+              verb("contains", "contain")),
     skewed_distribution =
-      sprintf("%s show%s a strongly skewed distribution", noun,
-              if (one) "s" else ""),
+      sprintf("%s %s a strongly skewed distribution", noun,
+              verb("shows", "show")),
     isolated_temporal =
-      sprintf("%s has isolated values far outside the main sampling period",
-              noun),
+      sprintf("%s %s isolated values far outside the main sampling period",
+              noun, verb("has", "have")),
     possible_coord_swap = {
       cols <- items[[1L]]$cols
       sprintf("some %s and %s values may be swapped", cols[[1L]], cols[[2L]])

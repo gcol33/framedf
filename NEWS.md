@@ -37,6 +37,9 @@
   means leaves at least `min_obs` free observations. With nearly as many
   levels as rows the adjusted strength was noise and could produce a
   "confounded" finding by chance.
+* In the printed overview the verb agrees with the number of columns:
+  "g has categorical levels represented by very few rows", "x occasionally
+  exceeds expected totals".
 * The pure-R copies of the regression primitives are removed; screening
   always runs on the compiled ones.
 
