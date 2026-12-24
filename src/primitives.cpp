@@ -6,8 +6,10 @@ using namespace Rcpp;
 
 // ---- simple linear regression (y ~ x) ----------------------------------
 // Input must be NA-free; the R calling layer filters first.
+// Returns NULL when no slope can be estimated (fewer than three points,
+// constant x, or sums that overflow).
 // [[Rcpp::export]]
-List lm_simple_cpp(NumericVector y, NumericVector x) {
+SEXP lm_simple_cpp(NumericVector y, NumericVector x) {
   int n = y.size();
   if (n < 3) return R_NilValue;
 
@@ -21,7 +23,7 @@ List lm_simple_cpp(NumericVector y, NumericVector x) {
     sxx += dx * dx;
     sxy += dx * (y[i] - ym);
   }
-  if (sxx == 0.0) return R_NilValue;
+  if (!R_finite(sxx) || !R_finite(sxy) || sxx == 0.0) return R_NilValue;
 
   double beta1 = sxy / sxx;
   double beta0 = ym - beta1 * xm;
@@ -33,6 +35,8 @@ List lm_simple_cpp(NumericVector y, NumericVector x) {
     sse += resid * resid;
     sst += dev   * dev;
   }
+
+  if (!R_finite(sse) || !R_finite(sst)) return R_NilValue;
 
   double r2     = (sst > 0.0) ? 1.0 - sse / sst : 0.0;
   double se     = (n > 2 && sxx > 0.0) ? std::sqrt((sse / (n - 2)) / sxx) : NA_REAL;
@@ -86,9 +90,9 @@ NumericVector residualize_cpp(NumericVector y, NumericMatrix X) {
 }
 
 // ---- one-way ANOVA quantities (eta², F, group means) --------------------
-// Input must be NA-free.
+// Input must be NA-free. Returns NULL for fewer than two points or groups.
 // [[Rcpp::export]]
-List group_summary_cpp(NumericVector y, CharacterVector g) {
+SEXP group_summary_cpp(NumericVector y, CharacterVector g) {
   int n = y.size();
   if (n < 2) return R_NilValue;
 
@@ -130,6 +134,8 @@ List group_summary_cpp(NumericVector y, CharacterVector g) {
     ss_between += counts[j] * (means[j] - grand_mean) * (means[j] - grand_mean);
   for (int i = 0; i < n; ++i)
     ss_total += (y[i] - grand_mean) * (y[i] - grand_mean);
+
+  if (!R_finite(ss_between) || !R_finite(ss_total)) return R_NilValue;
 
   double eta2 = (ss_total > 0.0) ? ss_between / ss_total : 0.0;
 

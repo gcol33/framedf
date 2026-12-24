@@ -11,13 +11,14 @@
   sxx <- sum((x - xm)^2)
   sxy <- sum((x - xm) * (y - ym))
 
-  if (sxx == 0) return(NULL)
+  if (!is.finite(sxx) || !is.finite(sxy) || sxx == 0) return(NULL)
   beta1 <- sxy / sxx
   beta0 <- ym - beta1 * xm
 
   yhat <- beta0 + beta1 * x
   sse  <- sum((y - yhat)^2)
   sst  <- sum((y - ym)^2)
+  if (!is.finite(sse) || !is.finite(sst)) return(NULL)
   r2   <- if (sst > 0) 1 - sse / sst else 0
 
   se     <- if (n > 2) sqrt((sse / (n - 2)) / sxx) else NA_real_
@@ -53,8 +54,7 @@
 .residualize_r <- function(y, X) {
   n <- length(y); p <- ncol(X)
   if (n < p + 2L) return(rep(NA_real_, n))
-  Xd <- cbind(1, X)
-  y - Xd %*% qr.coef(qr(Xd), y)
+  y - qr.fitted(qr(cbind(1, X)), y)
 }
 
 # One-way ANOVA quantities. NA-free input assumed.
@@ -74,6 +74,7 @@
 
   ss_between <- sum(ns * (means - grand_mean)^2)
   ss_total   <- sum((y - grand_mean)^2)
+  if (!is.finite(ss_between) || !is.finite(ss_total)) return(NULL)
   eta2       <- if (ss_total > 0) ss_between / ss_total else 0
 
   df1 <- k - 1L; df2 <- n - k

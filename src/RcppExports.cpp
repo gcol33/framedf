@@ -11,7 +11,7 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // lm_simple_cpp
-List lm_simple_cpp(NumericVector y, NumericVector x);
+SEXP lm_simple_cpp(NumericVector y, NumericVector x);
 RcppExport SEXP _framedf_lm_simple_cpp(SEXP ySEXP, SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -35,7 +35,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // group_summary_cpp
-List group_summary_cpp(NumericVector y, CharacterVector g);
+SEXP group_summary_cpp(NumericVector y, CharacterVector g);
 RcppExport SEXP _framedf_group_summary_cpp(SEXP ySEXP, SEXP gSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
