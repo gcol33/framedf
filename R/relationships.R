@@ -33,6 +33,12 @@ relationships.frame_df <- function(x, min_strength = "weak",
                                    kind = NULL, ...) {
   rank <- c(negligible = 0L, weak = 1L, moderate = 2L, strong = 3L,
             structural = 3L)
+  strengths <- setdiff(names(rank), "structural")
+  if (!is.character(min_strength) || length(min_strength) != 1L ||
+      !min_strength %in% strengths) {
+    stop("`min_strength` must be one of ",
+         paste0('"', strengths, '"', collapse = ", "))
+  }
   cutoff <- rank[[min_strength]]
 
   findings <- Filter(function(f) {

@@ -29,7 +29,7 @@ anomalies.frame_df <- function(x, ...) {
   cat("Anomalies\n\n")
   if (length(findings) == 0L) {
     cat("No anomalies detected by the default checks.\n")
-    return(invisible(NULL))
+    return(invisible(findings))
   }
 
   grouped <- split(findings, vapply(findings, function(f) f$tag, character(1L)))
