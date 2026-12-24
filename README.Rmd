@@ -68,7 +68,7 @@ triage(airquality)
 
 `airquality` ships with R: 153 daily measurements of ozone, solar radiation, wind and temperature in New York, May to September 1973. The input is any data frame. Each column's role is inferred from the data, and [Roles and Rules](https://gillescolling.com/framedf/articles/roles.html) explains each role and what to do when one is wrong.
 
-`relationships()` groups the pairs as meaningful, suspicious, structural or ignored, each with its direction, strength and stability:
+`relationships()` groups the pairs as meaningful, suspicious, structural, weak or ignored, each with its direction, strength and stability:
 
 ```{r relationships}
 fd <- triage(airquality)

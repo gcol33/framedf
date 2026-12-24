@@ -344,7 +344,7 @@
 
 # ---------------------------------------------------------------------------
 # Classification layer: turns findings into meaningful / suspicious /
-# structural / negligible.
+# structural / weak / negligible.
 # ---------------------------------------------------------------------------
 
 .classify_findings <- function(findings, roles, fps, settings) {
@@ -359,8 +359,7 @@
 .finding_kind <- function(f, roles, fps, settings) {
   if (f$type == "compositional")          return("structural")
   if (f$type == "drift") {
-    if (f$strength %in% c("strong", "moderate")) return("suspicious")
-    return("negligible")
+    return(.kind_by_strength(f$strength, "suspicious"))
   }
   if (f$type == "confounded")             return("suspicious")
   if (f$type == "nonlinear")              return("suspicious")
@@ -370,21 +369,17 @@
     # An id-like grouping column with many levels and a strong group effect
     # is an observer-effect-style suspicious pattern.
     is_idlike <- isTRUE(roles[[f$x]] == "group_id") || .name_is_id(f$x)
-    if (is_idlike && n_lvl >= settings$observer_min_levels &&
-        f$strength %in% c("strong", "moderate")) {
-      return("suspicious")
-    }
-    if (f$strength %in% c("strong", "moderate")) return("meaningful")
-    return("negligible")
+    observer_like <- is_idlike && n_lvl >= settings$observer_min_levels
+    return(.kind_by_strength(f$strength,
+                             if (observer_like) "suspicious" else "meaningful"))
   }
-  if (f$type == "cat_cat") {
-    if (f$strength %in% c("strong", "moderate")) return("meaningful")
-    return("negligible")
-  }
-  # numeric_numeric default
-  if (f$strength %in% c("strong", "moderate")) return("meaningful")
-  if (f$strength == "weak")                    return("weak")
-  "negligible"
+  .kind_by_strength(f$strength, "meaningful")
+}
+
+# Strong and moderate pairs take the kind their type calls for; below that
+# the kind is the strength tier itself.
+.kind_by_strength <- function(strength, notable) {
+  if (strength %in% c("strong", "moderate")) notable else strength
 }
 
 .finding_concern <- function(f, roles, fps, settings) {

@@ -111,3 +111,52 @@ test_that("a grouping column that drives both variables is reported as a confoun
   expect_length(conf, 1L)
   expect_equal(conf[[1]]$adjustment_vars, "site")
 })
+
+test_that("relationships() prints every finding it returns", {
+  set.seed(1)
+  n  <- 200
+  g  <- sample(c("a", "b", "c"), n, replace = TRUE)
+  df <- data.frame(x = stats::rnorm(n), g = g,
+                   h = sample(c("u", "v"), n, replace = TRUE))
+  df$y <- 0.2 * df$x + stats::rnorm(n) + 0.4 * (g == "a")
+  fd <- triage(df)
+
+  shown <- function(...) {
+    res <- NULL
+    out <- utils::capture.output(
+      res <- suppressMessages(relationships(fd, ...))
+    )
+    list(out = out, findings = res,
+         headers = grep("^[^ ].* ~ ", out, value = TRUE))
+  }
+  expected <- function(res) vapply(res, .relationship_header, character(1L))
+
+  for (s in c("negligible", "weak", "moderate", "strong")) {
+    r <- shown(min_strength = s)
+    expect_setequal(r$headers, expected(r$findings))
+  }
+  expect_length(shown(min_strength = "negligible")$findings,
+                length(fd$relationship_findings))
+
+  default <- shown()
+  expect_true("weak" %in% default$out)
+  expect_false("negligible" %in% default$out)
+  expect_setequal(default$headers, c("y ~ x", "y ~ g"))
+
+  negligible <- shown(kind = "negligible")
+  expect_gt(length(negligible$headers), 0L)
+  expect_setequal(negligible$headers, expected(negligible$findings))
+  expect_error(relationships(fd, kind = "huge"), "`kind` must be")
+})
+
+test_that("a weak finding has kind weak whatever its type", {
+  for (type in c("numeric_numeric", "categorical_numeric", "cat_cat", "drift")) {
+    f <- list(type = type, x = "g", y = "y", n_levels = 3L)
+    kind <- function(strength) {
+      .finding_kind(c(f, strength = strength), c(g = "categorical"), list(),
+                    framedf_settings())
+    }
+    expect_equal(kind("weak"), "weak", info = type)
+    expect_equal(kind("negligible"), "negligible", info = type)
+  }
+})

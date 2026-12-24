@@ -21,6 +21,11 @@
   vector, or a name that is not in the data, used to be ignored without a
   message, so the result was unadjusted.
 * `relationships()` gives a clear error for an unknown `min_strength`.
+* `relationships()` prints every finding it returns. Weak and negligible
+  pairs now have their own sections; they used to be returned while the
+  output said that no relationships meet the criteria. A weak group effect,
+  drift or categorical association has kind `"weak"` instead of
+  `"negligible"`, and an unknown `kind` is an error.
 * `anomalies()` returns an empty list, as documented, when nothing is
   flagged.
 * A column named like a latitude or longitude is a coordinate whenever

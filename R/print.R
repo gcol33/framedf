@@ -97,7 +97,7 @@ print.frame_df <- function(x, ...) {
 .print_relationships_section <- function(x) {
   findings <- x$relationship_findings
   shown    <- Filter(function(f) (f$kind %||% "") %in%
-                       c("meaningful", "suspicious", "structural"), findings)
+                       .notable_kinds, findings)
 
   .section("Relationships")
   if (length(shown) == 0L) {
@@ -105,7 +105,7 @@ print.frame_df <- function(x, ...) {
     return(invisible(NULL))
   }
 
-  for (kind in c("meaningful", "suspicious", "structural")) {
+  for (kind in .notable_kinds) {
     block <- Filter(function(f) (f$kind %||% "") == kind, shown)
     for (f in block) cat(.narrative_line(f), "\n\n", sep = "")
   }

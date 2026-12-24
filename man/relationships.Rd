@@ -7,26 +7,29 @@
 \usage{
 relationships(x, ...)
 
-\method{relationships}{frame_df}(x, min_strength = "weak", kind = NULL, ...)
+\method{relationships}{frame_df}(x, min_strength = NULL, kind = NULL, ...)
 }
 \arguments{
 \item{x}{A \code{frame_df} object.}
 
 \item{...}{Additional arguments (unused).}
 
-\item{min_strength}{Minimum strength to display: \code{"weak"}, \code{"moderate"},
-or \code{"strong"}. Structural relationships are always shown.}
+\item{min_strength}{Minimum strength to display: \code{"negligible"},
+\code{"weak"}, \code{"moderate"}, or \code{"strong"}. The default is \code{"weak"}, or
+\code{"negligible"} when \code{kind = "negligible"}. Structural relationships are
+always shown.}
 
 \item{kind}{Restrict to a single kind: \code{"meaningful"}, \code{"suspicious"},
-\code{"structural"}, \code{"ignored"}, or \code{NULL} (all).}
+\code{"structural"}, \code{"weak"}, \code{"negligible"}, \code{"ignored"}, or \code{NULL} (all).}
 }
 \value{
-The list of findings, invisibly.
+The list of printed findings, invisibly.
 }
 \description{
-Prints a structured listing of all relationship findings, grouped into
-four kinds: meaningful, suspicious, structural, and ignored. Each pair
-is described qualitatively (direction, strength, stability, method).
+Prints a structured listing of the relationship findings, grouped by
+kind: meaningful, suspicious, structural, weak, and negligible, followed
+by the ignored columns. Each pair is described qualitatively (direction,
+strength, stability, method).
 }
 \details{
 Numeric evidence (correlation coefficients, F-statistics, p-values) is

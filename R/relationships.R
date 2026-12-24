@@ -1,8 +1,9 @@
 #' Show Relationships Found by `triage()`
 #'
-#' Prints a structured listing of all relationship findings, grouped into
-#' four kinds: meaningful, suspicious, structural, and ignored. Each pair
-#' is described qualitatively (direction, strength, stability, method).
+#' Prints a structured listing of the relationship findings, grouped by
+#' kind: meaningful, suspicious, structural, weak, and negligible, followed
+#' by the ignored columns. Each pair is described qualitatively (direction,
+#' strength, stability, method).
 #'
 #' Numeric evidence (correlation coefficients, F-statistics, p-values) is
 #' available on the returned object; the printed view is meant to be
@@ -10,7 +11,7 @@
 #'
 #' @param x A `frame_df` object.
 #' @param ... Additional arguments (unused).
-#' @return The list of findings, invisibly.
+#' @return The list of printed findings, invisibly.
 #'
 #' @examples
 #' set.seed(1)
@@ -23,14 +24,25 @@
 #' @export
 relationships <- function(x, ...) UseMethod("relationships")
 
-#' @param min_strength Minimum strength to display: `"weak"`, `"moderate"`,
-#'   or `"strong"`. Structural relationships are always shown.
+#' @param min_strength Minimum strength to display: `"negligible"`,
+#'   `"weak"`, `"moderate"`, or `"strong"`. The default is `"weak"`, or
+#'   `"negligible"` when `kind = "negligible"`. Structural relationships are
+#'   always shown.
 #' @param kind Restrict to a single kind: `"meaningful"`, `"suspicious"`,
-#'   `"structural"`, `"ignored"`, or `NULL` (all).
+#'   `"structural"`, `"weak"`, `"negligible"`, `"ignored"`, or `NULL` (all).
 #' @rdname relationships
 #' @export
-relationships.frame_df <- function(x, min_strength = "weak",
+relationships.frame_df <- function(x, min_strength = NULL,
                                    kind = NULL, ...) {
+  kinds <- c(.relationship_kinds, "ignored")
+  if (!is.null(kind) &&
+      (!is.character(kind) || length(kind) != 1L || !kind %in% kinds)) {
+    stop("`kind` must be NULL or one of ",
+         paste0('"', kinds, '"', collapse = ", "))
+  }
+  if (is.null(min_strength)) {
+    min_strength <- if (identical(kind, "negligible")) "negligible" else "weak"
+  }
   rank <- c(negligible = 0L, weak = 1L, moderate = 2L, strong = 3L,
             structural = 3L)
   if (!is.character(min_strength) || length(min_strength) != 1L ||
@@ -49,8 +61,7 @@ relationships.frame_df <- function(x, min_strength = "weak",
   cat("Relationships\n\n")
 
   any_shown <- FALSE
-  for (k in c("meaningful", "suspicious", "structural")) {
-    if (!is.null(kind) && kind != k) next
+  for (k in .relationship_kinds) {
     block <- Filter(function(f) (f$kind %||% "") == k, findings)
     if (length(block) == 0L) next
     any_shown <- TRUE
@@ -74,6 +85,11 @@ relationships.frame_df <- function(x, min_strength = "weak",
 
   invisible(findings)
 }
+
+# Kinds of finding in print order. The overview printed by print.frame_df()
+# shows the notable ones only.
+.notable_kinds      <- c("meaningful", "suspicious", "structural")
+.relationship_kinds <- c(.notable_kinds, "weak", "negligible")
 
 # Each pair gets a short structured block:
 #   y ~ x

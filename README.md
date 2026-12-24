@@ -131,8 +131,8 @@ and [Roles and
 Rules](https://gillescolling.com/framedf/articles/roles.html) explains
 each role and what to do when one is wrong.
 
-`relationships()` groups the pairs as meaningful, suspicious, structural
-or ignored, each with its direction, strength and stability:
+`relationships()` groups the pairs as meaningful, suspicious, structural,
+weak or ignored, each with its direction, strength and stability:
 
 ``` r
 fd <- triage(airquality)

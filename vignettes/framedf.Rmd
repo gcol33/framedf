@@ -43,7 +43,7 @@ There is one entry point, `triage()`, and four reader functions:
 * `print(triage(df))`: narrative overview.
 
 * `relationships(triage(df))`: pairs grouped as meaningful, suspicious,
-  structural, or ignored.
+  structural, weak, or ignored.
 * `anomalies(triage(df))`: per-column oddities.
 
 * `details(triage(df))`: methods, roles, skipped rules, backend.
